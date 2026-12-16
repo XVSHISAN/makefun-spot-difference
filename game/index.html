@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Take — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", Verdana, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #3d4a7a 0%, #232a4a 55%, #171d36 100%);
+    color: #fdf6e3;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 18px 20px;
+    user-select: none;
+  }
+  header { width: 100%; max-width: 1180px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 {
+    margin: 0; font-family: Georgia, serif; font-size: 34px; letter-spacing: 0.5px;
+    background: linear-gradient(90deg, #ffd166, #e56b8c 60%, #9fd4e8);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  h1 .eyes { -webkit-text-fill-color: initial; }
+  .tagline { opacity: 0.82; font-size: 14px; margin-top: 2px; }
+  .spacer { flex: 1; }
+  .levels { display: flex; gap: 8px; }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 999px;
+    padding: 9px 16px; background: #fdf6e3; color: #26303a;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.35); transition: transform 0.08s, background 0.15s;
+  }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: translateY(1px); box-shadow: none; }
+  button:disabled { opacity: 0.45; cursor: default; transform: none; }
+  .levelBtn { background: #33406b; color: #cfd8f5; box-shadow: 0 3px 0 rgba(0,0,0,0.4); }
+  .levelBtn.active { background: #ffd166; color: #26303a; }
+  #hud {
+    width: 100%; max-width: 1180px; margin: 12px 0 10px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 16px; padding: 10px 16px; backdrop-filter: blur(4px);
+  }
+  #levelName { font-family: Georgia, serif; font-size: 17px; white-space: nowrap; font-weight: 700; }
+  #counter {
+    font-size: 17px; font-weight: 800; color: #8fe3b0; white-space: nowrap;
+    background: rgba(55,214,122,0.14); border: 1px solid rgba(55,214,122,0.45);
+    padding: 5px 14px; border-radius: 999px;
+  }
+  #dots { display: flex; gap: 6px; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #8fe3b0; opacity: 0.55; }
+  .dot.on { background: #37d67a; opacity: 1; }
+  .stat { font-weight: 700; font-size: 16px; opacity: 0.95; }
+  #best { opacity: 0.7; font-size: 14px; }
+  #hintBtn { background: #ffd166; }
+  #muteBtn { padding: 9px 13px; }
+  #board {
+    position: relative; width: 100%; max-width: 1180px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  }
+  .frame {
+    position: relative; border-radius: 18px; padding: 10px;
+    background: linear-gradient(160deg, #fdf6e3, #e8d9b8);
+    box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+  }
+  .frame .cap {
+    position: absolute; top: 18px; left: 18px; z-index: 2;
+    background: rgba(38,48,58,0.78); color: #fdf6e3; font-weight: 800; font-size: 13px;
+    letter-spacing: 1.5px; padding: 4px 11px; border-radius: 999px; pointer-events: none;
+  }
+  canvas { display: block; width: 100%; height: auto; border-radius: 10px; cursor: crosshair; }
+  #toast {
+    margin-top: 14px; min-height: 26px; font-size: 17px; font-weight: 700; color: #ffd166;
+    opacity: 0; transform: translateY(4px); transition: opacity 0.25s, transform 0.25s;
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: none; }
+  footer { margin-top: 4px; font-size: 13.5px; opacity: 0.75; text-align: center; }
+  kbd {
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3);
+    border-bottom-width: 3px; border-radius: 6px; padding: 1px 7px; font-family: inherit;
+  }
+  #winCard {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(15,19,38,0.55); z-index: 10;
+  }
+  #winCard[hidden] { display: none; }
+  .winBox {
+    background: linear-gradient(170deg, #fdf6e3, #f3e5c8); color: #26303a;
+    border-radius: 22px; padding: 30px 38px; text-align: center; max-width: 440px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5); animation: pop 0.35s ease;
+  }
+  @keyframes pop { from { transform: scale(0.85); opacity: 0; } }
+  #winStars { font-size: 44px; color: #e0a458; letter-spacing: 6px; }
+  .winBox h2 { font-family: Georgia, serif; margin: 6px 0; font-size: 28px; }
+  .winBox p { line-height: 1.5; }
+  #nextBtn { background: #37d67a; color: #12351f; font-size: 17px; padding: 12px 26px; }
+  @media (max-width: 760px) {
+    #board { grid-template-columns: 1fr; }
+    h1 { font-size: 27px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Double Take</h1>
+    <div class="tagline">Spot the difference — click either picture where the twins disagree.</div>
+  </div>
+  <div class="spacer"></div>
+  <nav class="levels" aria-label="Levels">
+    <button class="levelBtn">1 · Bookshop</button>
+    <button class="levelBtn">2 · Harbour</button>
+    <button class="levelBtn">3 · Market</button>
+    <button class="levelBtn">4 · Cabin</button>
+  </nav>
+</header>
+
+<div id="hud">
+  <span id="levelName">Level 1</span>
+  <span id="counter">0 / 9 found · 9 to go</span>
+  <span id="dots"></span>
+  <span class="stat" id="timer">⏱ 0:00</span>
+  <span class="stat" id="score">★ 0</span>
+  <span class="stat" id="mistakes">✕ 0</span>
+  <span id="best"></span>
+  <div class="spacer"></div>
+  <button id="hintBtn">💡 Hint (3)</button>
+  <button id="restartBtn">↺ Restart</button>
+  <button id="muteBtn" aria-label="Mute">🔊</button>
+</div>
+
+<main id="board">
+  <div class="frame"><span class="cap">ORIGINAL</span><canvas id="panelA" width="560" height="520"></canvas></div>
+  <div class="frame"><span class="cap">TWIN</span><canvas id="panelB" width="560" height="520"></canvas></div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<footer>Wrong clicks add 5 seconds · <kbd>1</kbd>–<kbd>4</kbd> level · <kbd>H</kbd> hint · <kbd>R</kbd> restart · <kbd>M</kbd> mute</footer>
+
+<div id="winCard" hidden>
+  <div class="winBox">
+    <div id="winStars">★★★</div>
+    <h2>Sharp eyes!</h2>
+    <p id="winText"></p>
+    <button id="nextBtn">Next level →</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
